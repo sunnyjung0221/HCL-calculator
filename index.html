@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <title>HCl 농도 계산기</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <style>
+    :root {
+      --bg-opacity: 0.3;
+      --accent: #0a7cff;
+      --danger: #d7263d;
+      --muted: #888;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans KR", sans-serif;
+      padding: 24px;
+      line-height: 1.4;
+      position: relative;
+      z-index: 1;
+      color: #111;
+      background: #fafafa;
+    }
+    /* 배경 이미지 설정 */
+    body::before {
+      content: "";
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background-image: url('image.png');
+      background-size: 70%;
+      background-repeat: no-repeat;
+      background-position: center;
+      opacity: var(--bg-opacity);
+      z-index: -1;
+      pointer-events: none;
+    }
+
+    h1 { margin: 0 0 16px; font-size: 24px; }
+
+    /* 카드 스타일 */
+    .card {
+      background: transparent;
+      border: 1px solid #eee;
+      border-radius: 14px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.06);
+      padding: 16px;
+      margin-bottom: 16px;
+      position: relative;
+      z-index: 1;
+    }
+
+    /* 입력 필드 및 버튼 */
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    label {
+      min-width: 110px;
+      font-weight: 700;
+    }
+    input, select, button {
+      height: 36px;
+      padding: 0 10px;
+      border: 1px solid #ddd;
+      border-radius: 10px;
+      background: #fff;
+      font-size: 14px;
+    }
+    input[type="number"] { width: 120px; text-align: right; } /* 최종 부피 넓이 좁힘 */
+    select { width: 80px; } /* 선택 박스 넓이 좁힘 */
+    .unit { margin-left: -6px; color: #555; }
+    .grow { flex: 1 1 auto; min-width: 220px; }
+    .section-title {
+      font-size: 16px;
+      font-weight: 800;
+      margin: 6px 0 8px;
+    }
+    .muted { color: var(--muted); font-size: 12px; }
+    .btn {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      cursor: pointer;
+      transition: transform 0.02s ease, box-shadow 0.2s ease;
+    }
+    .btn:active { transform: translateY(1px); }
+    .btn.secondary { background: #eee; color: #333; border: 1px solid #ddd; }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    @media (max-width: 700px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+    .out {
+      font-size: 18px;
+      font-weight: 800;
+    }
+    .warn {
+      color: var(--danger);
+      font-weight: 700;
+    }
+    .hr { height: 1px; background: #eee; margin: 12px 0; }
+    .footer { color: #888; font-size: 12px; margin-top: 10px; }
+    .kbd {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      background: #f2f2f2;
+      border: 1px solid #e3e3e3;
+      padding: 0 6px;
+      border-radius: 6px;
+    }
+  </style>
+</head>
+<body>
+  <h1>HCl 농도 계산기</h1>
+
+  <!-- 기본 정보 -->
+  <div class="card">
+    <div class="section-title">원액(농축 염산) 정보</div>
+    <div class="row">
+      <label for="purity">질량분율(%)</label>
+      <input id="purity" type="number" inputmode="decimal" value="37.25" step="0.01" />
+      <span class="unit">%(w/w)</span>
+    </div>
+    <div class="row">
+      <label for="density">비중(밀도)</label>
+      <input id="density" type="number" inputmode="decimal" value="1.1885" step="0.0001" />
+      <span class="unit">g·mL⁻¹</span>
+    </div>
+    <div class="row">
+      <label for="mw">분자량(MW)</label>
+      <input id="mw" type="number" inputmode="decimal" value="36.46" step="0.01" />
+      <span class="unit">g·mol⁻¹</span>
+    </div>
+    <div class="muted">
+      HCl은 단염기산이므로 <span class="kbd">Normality = Molarity</span> 입니다.
+      (산당량수 = 1)
+    </div>
+  </div>
+
+  <!-- 목표 스펙 -->
+  <div class="card">
+    <div class="section-title">목표 용액</div>
+    <div class="grid-2">
+      <div class="row">
+        <label for="targetN">목표 농도</label>
+        <input id="targetN" type="number" inputmode="decimal" value="0.01" step="0.0001" />
+        <span class="unit">N</span>
+      </div>
+      <div class="row">
+        <label for="finalVol">최종 부피</label>
+        <input id="finalVol" type="number" inputmode="decimal" value="1000" step="0.01" />
+        <select id="finalVolUnit">
+          <option value="mL">mL</option>
+          <option value="L">L</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="row">
+      <button class="btn" id="calcBtn">계산</button>
+      <button class="btn secondary" id="resetBtn">초기화</button>
+    </div>
+    
+    <div class="row">
+      <button class="btn secondary" id="preset1">0.01N 1L</button>
+      <button class="btn secondary" id="preset2">2N 200mL</button>
+      <button class="btn secondary" id="preset3">6N 50mL</button>
+    </div>
+  </div>
+
+  <!-- 결과 -->
+  <div class="card">
+    <div class="section-title">결과</div>
+
+    <div class="row">
+      <label class="grow">필요한 원액 부피 V₁</label>
+      <div>
+        <span id="v1_mL" class="out" style="color: red;">–</span> <span class="unit">mL</span>
+        &nbsp;(<span id="v1_uL" class="out" style="color: red;">–</span> <span class="unit">µL</span>)
+      </div>
+    </div>
+
+    <div id="warnBox" class="warn" style="display:none; margin-top:6px;">
+      경고: 목표 농도(N)가 원액 농도보다 큽니다. 희석으로는 달성할 수 없습니다.
+    </div>
+
+    <div class="hr"></div>
+    <div class="muted">
+      사용식: <span class="kbd">C₁·V₁ = C₂·V₂</span> (HCl에서 N=M) <br/>
+      여기서
+      <span class="kbd">C₁ = (밀도 × 질량분율) / MW × 1000</span> [mol·L⁻¹],
+      <span class="kbd">V₁ = (C₂·V₂) / C₁</span>.
+      (V 단위 일치 필요: L)
+    </div>
+  </div>
+
+  <div class="footer">2025-08-13 • last updated JHM</div>
+
+  <script>
+    function toNumber(el) {
+      const v = parseFloat(el.value);
+      return isNaN(v) ? null : v;
+    }
+
+    function computeC1N(purityPct, density, mw) {
+      const massFrac = purityPct / 100.0;
+      const gPerMl = density * massFrac;
+      const molPerMl = gPerMl / mw;
+      const molPerL  = molPerMl * 1000.0;
+      return molPerL;
+    }
+
+    function format3(x) {
+      return Number(x).toFixed(3);
+    }
+
+    function recalc() {
+      const purity = toNumber(document.getElementById('purity'));
+      const density = toNumber(document.getElementById('density'));
+      const mw = toNumber(document.getElementById('mw'));
+      const targetN = toNumber(document.getElementById('targetN'));
+      let finalVol = toNumber(document.getElementById('finalVol'));
+      const unit = document.getElementById('finalVolUnit').value;
+
+      const v1mLEl = document.getElementById('v1_mL');
+      const v1uLEl = document.getElementById('v1_uL');
+      const warnBox = document.getElementById('warnBox');
+
+      if ([purity, density, mw, targetN, finalVol].some(v => v === null)) return;
+      if (mw <= 0 || density <= 0 || purity <= 0) return;
+      if (targetN <= 0 || finalVol <= 0) return;
+
+      if (unit === 'mL') finalVol = finalVol / 1000.0;
+
+      const C1 = computeC1N(purity, density, mw);
+
+      if (targetN > C1) {
+        warnBox.style.display = 'block';
+      }
+
+      const V1_L = (targetN * finalVol) / C1;
+      const V1_mL = V1_L * 1000.0;
+      const V1_uL = V1_mL * 1000.0;
+
+      v1mLEl.textContent = format3(V1_mL);
+      v1uLEl.textContent = Math.round(V1_uL).toString();
+    }
+
+    function resetAll() {
+      document.getElementById('purity').value = '37.25';
+      document.getElementById('density').value = '1.1885';
+      document.getElementById('mw').value = '36.46';
+      document.getElementById('targetN').value = '0.01';
+      document.getElementById('finalVol').value = '1000';
+      document.getElementById('finalVolUnit').value = 'mL';
+      recalc();
+    }
+
+    function applyPreset(N, vol, unit) {
+      document.getElementById('targetN').value = N;
+      document.getElementById('finalVol').value = vol;
+      document.getElementById('finalVolUnit').value = unit;
+      recalc();
+    }
+
+    document.getElementById('calcBtn').addEventListener('click', recalc);
+    document.getElementById('resetBtn').addEventListener('click', resetAll);
+
+    document.getElementById('preset1').addEventListener('click', () => applyPreset(0.01, 1, 'L'));
+    document.getElementById('preset2').addEventListener('click', () => applyPreset(2, 200, 'mL'));
+    document.getElementById('preset3').addEventListener('click', () => applyPreset(6, 50, 'mL'));
+
+    recalc();
+  </script>
+</body>
+</html>
